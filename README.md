@@ -252,14 +252,15 @@ Use `--encoder monet` or `--encoder dermlip` for the other encoders. `run_r3_que
 
 ## Citation
 
-If you use this code in your research, please cite:
+The paper is under review in *Pattern Recognition*. If you use this code in your research, please cite:
 
 ```bibtex
-@misc{alharith2025groundderm,
+@unpublished{alharith2027groundderm,
   title   = {{GroundDerm}: Training-Free Spatially-Verified Concept-Based Explanations
              from Vision--Language Models for Dermoscopic Skin Lesion Diagnosis},
   author  = {Alharith, Razan and Qasim, Kaleem Ullah and Zhang, Jiashu and Al-Huda, Zaid},
-  year    = {2025},
+  year    = {2027},
+  note    = {Under review in Pattern Recognition},
   url     = {https://github.com/razanharith/GroundDerm}
 }
 ```
