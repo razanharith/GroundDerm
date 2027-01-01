@@ -1,0 +1,3 @@
+root ::= space space ("```json" space object space "```" | space object space)
+object ::= "{" space "\"answer\"" space ":" space ("\"A\"" | "\"B\"") space "}"
+space ::= | " " | "\n"{1,2} [ \t]{0,20}

@@ -7,7 +7,7 @@ GroundDerm is a training-free pipeline that checks a concept-based explanation a
 **No training | 8 dermoscopic concepts | 2 datasets, 1,211 images | 3 encoders | 256-state language model audit | 2.30 s per image on an Apple M3 Pro**
 
 - **The explanation improves.** With BiomedCLIP, the share of correct calls among the concepts reported as present rises from **20.0% to 32.9%** on PH² and from **29.7% to 37.6%** on Derm7pt (exploratory analysis).
-- **The diagnosis does not reliably improve.** On Derm7pt, melanoma sensitivity is 59.9%, against 74.6% for the unverified Two-Step baseline, with no detectable change in balanced accuracy.
+- **The diagnosis does not reliably improve.** On Derm7pt, melanoma sensitivity is 59.9% with the 3-bit language model and 67.1% at 16 bits, against 74.6% for the unverified Two-Step baseline at both precisions, while specificity rises by 14.0 and 8.6 points. No change in balanced accuracy is resolved.
 - **The effect depends on the models.** On PH², verification changes balanced accuracy by −9.4 to +11.2 points, depending on the encoder and the language model.
 
 > **Research use only.** GroundDerm is not a diagnostic tool.
@@ -56,13 +56,13 @@ r_k = \frac{\sum_{i,j} H_k(i,j)\,M(i,j)}{\sum_{i,j} H_k(i,j)} \times \max(s_k,\,
 | Unverified | r < 0.25 | `[INCONCLUSIVE]` |
 
 **Stages 4 and 5: Graduated Prompt and Diagnosis** (`r3/diagnose.py`, `r3/llm.py`)
-MMed-Llama-3-8B reads the tagged concepts. Decoding is deterministic and restricted to A (nevus) or B (melanoma). The primary setting is zero-shot and uses 3-bit weights (Q3_K_M).
+MMed-Llama-3-8B reads the tagged concepts. Decoding is deterministic and restricted to A (nevus) or B (melanoma). The primary setting is zero-shot and uses 3-bit weights (Q3_K_M). The main comparisons are repeated at 4, 8 and 16 bits.
 
 **Causal Test of Lesion Dependence** (`r3/vision.py`, `analysis/concepts.py`)
 The lesion is filled with the colour of the surrounding skin, and the concept is scored again. If the call does not reverse, it did not depend on the lesion.
 
 **Exhaustive Audit of the Language Model** (`r3/audit.py`)
-Eight concepts that are present or absent give only 2⁸ = 256 combinations. We query the language model on all of them and measure how it reads a withdrawn finding.
+Eight concepts that are present or absent give only 2⁸ = 256 combinations. We query the language model on all of them and measure how it reads a withdrawn finding. The audit covers MMed-Llama-3 at 3, 4 and 8 bits and Mistral-7B.
 
 ## Concept Vocabulary
 
@@ -130,11 +130,14 @@ With MONET and DermLIP on PH², verification raises BAcc over no verification by
 | MMed-Llama-3, Q8_0 | Two-Step | 75.0 | 86.9 | 80.9 | 74.6\* | 60.6\* | 67.6 |
 | MMed-Llama-3, Q8_0 | No verification | 75.0 | 86.9 | 80.9 | 74.6\* | 60.6\* | 67.6 |
 | MMed-Llama-3, Q8_0 | GroundDerm | 70.0 | 88.1 | 79.1 | 67.9 | 68.8 | 68.3 |
+| MMed-Llama-3, F16 (not quantized) | Two-Step | 75.0 | 86.9 | 80.9 | 74.6\* | 60.6\* | 67.6 |
+| MMed-Llama-3, F16 (not quantized) | No verification | 75.0 | 86.9 | 80.9 | 74.6\* | 60.6\* | 67.6 |
+| MMed-Llama-3, F16 (not quantized) | GroundDerm | 70.0 | 88.1 | 79.1 | 67.1 | 69.2 | 68.1 |
 | Mistral-7B, Q4_K_M | Two-Step | 85.0 | 65.6\* | 75.3 | 86.1\* | 41.9\* | 64.0 |
 | Mistral-7B, Q4_K_M | No verification | 80.0 | 78.1\* | 79.1\* | 81.3 | 49.1 | 65.2 |
 | Mistral-7B, Q4_K_M | GroundDerm | 85.0 | 54.4 | 69.7 | 79.8 | 49.8 | 64.8 |
 
-At 8 bits, Two-Step and no verification give the same answer for every image.
+At 8 and 16 bits, Two-Step and no verification give the same answer for every image. On Derm7pt, verification lowers sensitivity and raises specificity at all four precisions of MMed-Llama-3, so the shift is not caused by quantization. Its size does depend on the precision: at 16 bits, sensitivity is lower by 7.5 points [3.2, 11.9], about half of the loss at 3 bits.
 
 ### How the Language Model Reads a Withdrawn Finding
 
@@ -147,7 +150,7 @@ Number of melanoma answers in the 256-state audit that turn to nevus when one me
 | MMed-Llama-3, Q8_0 | 307 | 59 | 97 | 48 |
 | Mistral-7B, Q4_K_M | 511 | 115 | 129 | 47 |
 
-No model reads a withdrawn finding as unknown. This is the most plausible reason why the effect of verification changes from one model to another.
+No audited model reads a withdrawn finding as unknown. This is the most plausible reason why the effect of verification changes from one model to another.
 
 ## Ablation Study
 
@@ -181,16 +184,20 @@ GroundDerm/
 │   ├── diagnose.py, llm.py                    Stages 4 and 5
 │   ├── audit.py                               256-state audit of the language model
 │   ├── define_tag.py, present_only.py         two alternatives to the plain tag
+│   ├── prepare_wide.py, run_wide.py, wide.py,
+│   │   verify_draft.cpp, answer.gbnf          16-bit language model on a computer with little memory
+│   ├── make_gguf.py                           16-bit file from the released weights
 │   └── stats.py                               bootstrap intervals and tests
 ├── analysis/              main analyses of the paper
 ├── datasets/              loaders for PH² and Derm7pt, concept templates
 ├── llm/, models/          prompt builder, tiers, Otsu segmentation
 ├── data/splits/           five folds, used only for retrieval and calibration
+├── docs/protocol.md       dated protocol with all later changes
 ├── framework.png
 └── requirements.txt
 ```
 
-Names with R2 in the code refer to the earlier version of the method, which is kept as a comparison setting.
+Names with R2 in the code refer to the earlier version of the method, which is kept as a comparison setting. The protocol keeps its original wording, so it names some scripts as they were called then: `r3/analyze_*.py` is now in `analysis/`, and a few small helper scripts are not included. The words in square brackets in entry D8 are the only change made for this page.
 
 ## Requirements
 
@@ -212,7 +219,7 @@ We ran everything on an Apple M3 Pro with PyTorch and llama.cpp. On other hardwa
 |---|---|---|
 | Primary encoder | BiomedCLIP ViT-B/16 | Public, downloaded automatically |
 | Dermatology encoders | MONET; DermLIP ViT-B/16 | MONET is public. DermLIP is gated and non-commercial, so its weights are not included here |
-| Primary language model | MMed-Llama-3-8B-EnIns (Q3_K_M, Q4_K_M, Q8_0) | Public |
+| Primary language model | MMed-Llama-3-8B-EnIns (Q3_K_M, Q4_K_M, Q8_0, F16) | Public. We converted the last three from the released weights |
 | Second language model | Mistral-7B-Instruct-v0.3 (Q4_K_M) | Public |
 
 Set the paths of the GGUF files in `MODELS` in `r3/llm.py`, and the path of the DermLIP weights in `r3/encoders.py`.
@@ -246,6 +253,22 @@ python -m r3.audit --llm mmed_q3
 # Summaries with intervals and tests, saved in analysis_r3/
 python -m analysis.diagnosis
 ```
+
+The 16-bit model (about 16 GB) did not fit in the memory of our computer. These steps read the answers in few passes over the weights:
+
+```bash
+# Build the checker once (needs the llama.cpp headers and library; paths for Homebrew)
+c++ -O2 -std=c++17 r3/verify_draft.cpp -I"$(brew --prefix)/include" -L"$(brew --prefix)/lib" -lllama -o verify_draft
+
+python -m r3.prepare_wide                            # prompts, and drafts from the 8-bit model
+python -m r3.run_wide --llm mmed_f16                 # 16-bit answers, saved in cache_r3/
+python -m r3.diagnose --llm mmed_f16 --set core      # result files
+
+# Compare the precisions; needs --set core for mmed_q3, mmed_q4 and mmed_q8 as well
+python -m analysis.f16
+```
+
+To check this method, we answered 40 prompts again with the 8-bit model, and all 40 answers were the same as with the standard code.
 
 Use `--encoder monet` or `--encoder dermlip` for the other encoders. `--set` in `r3.diagnose` selects the experiment: `main`, `core`, `encoder`, `attribution`, `retrieval` or `cot`.
 

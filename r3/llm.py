@@ -17,6 +17,7 @@ MODELS = {
     "mmed_q3own": ROOT / "models-R3/mmed-Q3_K_M.gguf",
     "mmed_q4": ROOT / "models-R3/mmed-Q4_K_M.gguf",
     "mmed_q8": ROOT / "models-R3/mmed-Q8_0.gguf",
+    "mmed_f16": ROOT / "models-R3/mmed-f16.gguf",       # answered with r3/run_wide.py
     "mistral_q4": LMS / "lmstudio-community/Mistral-7B-Instruct-v0.3-GGUF/Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
 }
 SCHEMA = {                                      # the answer is restricted to A or B
