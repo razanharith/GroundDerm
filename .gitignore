@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# dataset images, model weights, caches and raw replies are not part of this repository
+data/images/
+models-R3/
+*.gguf
+cache_r3/
+results_r3/
+logs/
+tables/

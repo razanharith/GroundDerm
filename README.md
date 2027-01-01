@@ -1,171 +1,72 @@
-# GroundDerm: Training-Free Spatially-Verified Concept-Based Explanations from Vision–Language Models for Dermoscopic Skin Lesion Diagnosis
+# GroundDerm
 
-## Overview
+Code for "Training-Free Spatially-Verified Concept-Based Explanations from Vision–Language Models for Dermoscopic Skin Lesion Diagnosis".
 
-GroundDerm is a fully training-free pipeline for dermoscopic melanoma diagnosis that closes the spatial reliability gap in existing vision-language pipelines. Prior training-free methods score clinical concepts (e.g., "blue-whitish veil") over the full image field — a high score can be driven entirely by an out-of-lesion artefact, costing up to 20 percentage points in balanced accuracy. GroundDerm verifies each concept's spatial origin at inference time using text-conditioned GradCAM cross-referenced against an automatic lesion mask, producing a bounded reliability score r_k ∈ [0,1] that vanishes when spatial fidelity or semantic confidence is low. Verified concepts are stratified into confidence tiers and passed to a frozen MedLLaMA2-7B for constrained single-token decoding.
+A frozen vision–language model scores eight dermoscopic concepts. A gradient heatmap explains the decision logit behind each concept call, and the call is withdrawn if too little of this evidence lies in the lesion. A frozen language model reads the remaining concepts and answers nevus or melanoma. Nothing is trained.
 
-**Key result:** 87.34% ± 14.14% balanced accuracy on PH2 (5-fold CV, n=200), +2.29 pp above the prior training-free state of the art, while jointly providing per-concept spatial heatmaps and reliability scores absent from all competing methods.
+**This is a research method. Do not use it for diagnosis.**
 
-**No training. No weight updates. No pixel-level annotations. No backbone changes.**
+> Results in earlier versions of this page (87.34% balanced accuracy on PH2) are withdrawn. They came from an evaluation in which retrieved examples could contain the test image. The results below replace them.
 
-## Pipeline
+## Main results
 
-![GroundDerm Framework](framework.png)
+Zero-shot, BiomedCLIP and MMed-Llama-3-8B (Q3_K_M). PH2: 200 images, 40 melanomas. Derm7pt: 1,011 images, 252 melanomas.
 
-GroundDerm extends the standard concept-bottleneck formulation x → c → y with an interposed spatial verification stage:
+Exploratory analysis of the explanation (BiomedCLIP):
 
-```
-x ──Stage 1──▶ s ──Stages 2–3──▶ s* ──Stages 4–6──▶ ŷ
-```
+| Present concept calls that are correct (%) | PH2 | Derm7pt |
+|---|---|---|
+| Before verification | 20.0 | 29.7 |
+| After verification | 32.9 | 37.6 |
 
-where **s** ∈ [0,1]^N is the raw concept score vector and **s\*** is the spatially verified subset passed to the LLM. The lesion mask M is generated in parallel and feeds exclusively into Stage 3, sharing no parameters with the diagnostic pipeline.
+Much of this gain comes from one concept, *regular streaks*, which BiomedCLIP over-calls and which has no positive label in PH2. Without it, the values change from 36.5 to 44.2 on PH2 and from 39.6 to 42.6 on Derm7pt.
 
+| Diagnosis | PH2 Sens | PH2 Spec | PH2 BAcc | Derm7pt Sens | Derm7pt Spec | Derm7pt BAcc |
+|---|---|---|---|---|---|---|
+| Two-Step (our reproduction) | 75.0 | 88.8 | 81.9 | 74.6 | 61.7 | 68.1 |
+| No verification | 80.0 | 83.8 | 81.9 | 79.4 | 54.0 | 66.7 |
+| GroundDerm | 67.5 | 90.6 | 79.1 | 59.9 | 75.6 | 67.8 |
 
+With the primary encoder, verification improves the explanation. It does not reliably improve the diagnosis, it lowers melanoma sensitivity, and its effect depends on the encoder and the language model. See the paper for intervals and all other settings.
 
-## Clinical Concept Vocabulary
+## Contents
 
-Eight dermoscopic concepts grounded in the 7-Point Checklist and ABCD rule:
+| Path | What it holds |
+|---|---|
+| `protocol_freeze.md` | Dated protocol and log of changes |
+| `r3/vision.py`, `r3/scoring.py`, `r3/encoders.py` | Concept scoring, heatmaps, lesion removal |
+| `r3/verify.py` | Coverage, reliability, tiers |
+| `r3/diagnose.py`, `r3/llm.py`, `r3/audit.py` | Prompts, language model, 256-state audit |
+| `r3/present_only.py`, `r3/define_tag.py` | Two added tests (D6 and D2 in the protocol) |
+| `r3/analyze_*.py`, `r3/make_*_table*.py` | Analyses and result tables of the paper |
+| `r3/make_gguf.py` | Conversion of the full language model weights, used for the 4-bit and 8-bit files |
+| `run_r3_queue.sh`, `run_r3_d6.sh` | All language model runs, in order |
+| `data/splits/` | Five folds, used for retrieval and calibration only |
 
-| k | Concept | Clinical Significance | Source |
-|---|---------|----------------------|--------|
-| 1 | Atypical Pigment Network | Irregular melanocytic proliferation | 7-Point |
-| 2 | Typical Pigment Network | Regular honeycomb pattern (benign) | ABCD |
-| 3 | Blue-Whitish Veil | Dermal melanosis; melanoma indicator | 7-Point |
-| 4 | Irregular Dots & Globules | Asymmetric melanocytic nests | 7-Point |
-| 5 | Regular Dots & Globules | Symmetric benign structures | ABCD |
-| 6 | Irregular Streaks | Radial growth-phase indicator | 7-Point |
-| 7 | Regression Structures | White scar-like / blue-grey peppering | 7-Point |
-| 8 | Irregular Pigmentation | Asymmetric blotch distribution | ABCD |
+## Data and models
 
+PH2 and Derm7pt must be obtained from their providers. BiomedCLIP, MONET, MMed-Llama-3-8B-EnIns and Mistral-7B-Instruct are public. DermLIP is gated and non-commercial, so its weights are not included here. Language models run locally with llama.cpp.
 
-## Results
-
-### Main Results on PH2 (5-Fold CV, rho=0.35, K=1)
-
-| Fold | BAcc (%) | Sensitivity (%) | Specificity (%) | F1 (%) |
-|------|----------|-----------------|-----------------|--------|
-| Fold 0 | 62.54 | 44.44 | 80.65 | 42.11 |
-| Fold 1 | 97.06 | 100.00 | 94.12 | 85.71 |
-| Fold 2 | 98.21 | 100.00 | 96.43 | 96.00 |
-| Fold 3 | 80.39 | 66.67 | 94.12 | 66.67 |
-| Fold 4 | 98.48 | 100.00 | 96.97 | 93.33 |
-| **Mean** | **87.34** | **82.22** | **92.46** | **76.76** |
-| **Std** | **14.14** | **22.88** | **6.02** | **20.14** |
-
-GroundDerm surpasses the prior training-free SOTA (Patrício et al. Two-Step, 85.05%) by +2.29 pp while additionally providing per-concept heatmaps and reliability scores absent from that method.
-
-### Per-Concept Analysis
-
-| Concept | F1 (%) | Mel Rate | Nev Rate | Score Gap | Reliable | Uncertain | Unreliable |
-|---------|--------|----------|----------|-----------|----------|-----------|------------|
-| Regression Structures | 52.29 | 0.700 | 0.338 | +0.182 | 89 | 67 | 44 |
-| Blue-Whitish Veil | 47.88 | **0.800** | 0.150 | **+0.501** | 55 | 32 | 113 |
-| Irreg. Dots & Glob. | 40.93 | 0.275 | 0.062 | +0.088 | 77 | 57 | 66 |
-| Irregular Streaks | 33.75 | 0.125 | 0.019 | +0.034 | 46 | 38 | 116 |
-| Regular Streaks | 17.11 | 0.625 | 0.588 | -0.011 | 41 | 25 | 134 |
-| Reg. Dots & Glob. | 1.67 | 0.000 | 0.000 | -0.022 | 65 | 33 | 102 |
-| Typical Pigment Network | 0.00 | 0.000 | 0.000 | -0.026 | 134 | 46 | 20 |
-| Atypical Pigment Network | 0.00 | 0.000 | 0.000 | +0.005 | 142 | 42 | 16 |
-| **Average / Total** | **24.20** | | | | **649** | **340** | **611** |
-
-38.2% of the 1,600 concept evaluations are classified as unreliable and suppressed from the prompt. Blue-whitish veil (Δs=+0.501) is the strongest discriminator.
-
-## Ablation Study
-
-### Component Contribution (PH2, 5-fold CV)
-
-| Configuration | BAcc (%) | Std (%) | Change |
-|---------------|----------|---------|--------|
-| **Full GroundDerm** | **87.34** | **14.14** | — |
-| w/o spatial grounding | 87.99 | 12.19 | +0.65 |
-| w/o reliability filtering | 85.54 | 13.87 | -1.80 |
-| w/o graduated confidence | 80.69 | 8.26 | -6.65 |
-| w/o few-shot retrieval (K=0) | 80.36 | 8.36 | -6.98 |
-
-Graduated confidence prompting (+6.65%) and few-shot retrieval (+6.98%) are the dominant performance levers. Spatial grounding's primary value is the clinical infrastructure it provides (per-concept heatmaps, auditable reasoning) rather than direct accuracy gain on this fixed test set.
-
-### Prompting Strategy Comparison (PH2, 5-fold CV)
-
-| Strategy | BAcc (%) | Sensitivity (%) | Specificity (%) | Change |
-|----------|----------|-----------------|-----------------|--------|
-| **Direct (graduated conf.)** | **87.34** | **82.22** | **92.46** | — |
-| Binary (present/absent) | 80.69 | 77.78 | 83.61 | -6.65 |
-| Chain-of-Thought | 68.65 | 37.30 | 100.00 | -18.69 |
-| CoT Self-Consistency | 66.74 | 34.13 | 99.35 | -20.60 |
-
-Chain-of-thought prompting is **catastrophically harmful** at 7B medical-LLM scale: sensitivity collapses to 37.3% while specificity reaches 100%, revealing a systematic over-conservative corpus-prior bias. Constrained single-token decoding is the correct strategy for sub-10B medical LLMs.
-
-### Hyperparameter Grid: Threshold (rho) x Few-Shot (K)
-
-| Threshold (rho) | K=0 | K=1 | K=2 |
-|-----------------|-----|-----|-----|
-| 0.20 | — | 87.96 | 84.28 |
-| 0.25 | — | 87.04 | — |
-| 0.30 | — | 87.63 | 84.92 |
-| 0.35 | 80.36 | **87.34** | **86.03** |
-
-BAcc varies <1 pp across all ρ values at K=1. K dominates performance: K=0→K=1 gives +6.98 pp regardless of ρ. K=2 at ρ=0.35 is recommended for deployment (best accuracy–variance trade-off: 86.03% ± 8.43%).
-
-## Inference Time Breakdown
-
-| Stage | Time (s) | Operation |
-|-------|----------|-----------|
-| 1: VLM scoring | 0.15 | 8 forward passes, BiomedCLIP |
-| 2: GradCAM maps | 1.20 | 8 backward passes (4 layers each) |
-| 3: Reliability | <0.01 | Matrix multiply, CPU |
-| 4: Retrieval | 0.05 | Cosine sim., pre-cached embeddings |
-| 5: Prompt build | <0.01 | String formatting, CPU |
-| 6: LLM decode | 0.70 | 1-token decode, MedLLaMA2-7B |
-| **Total** | **2.11** | **RTX 3090 (24 GB)** |
-
-Full 5-fold CV over 200 images completes in under 15 minutes.
-
-## Requirements
-
-- Python ≥ 3.10
-- PyTorch ≥ 2.0
-- BiomedCLIP (ViT-B/16 + PubMedBERT)
-- MedLLaMA2-7B (via LM Studio, local inference)
-- DeepLabV3+ (ResNet-101, for lesion segmentation)
-- NVIDIA GPU with ≥24 GB VRAM (RTX 3090)
+## Setup
 
 ```bash
-pip install torch torchvision transformers open-clip-torch opencv-python numpy scipy matplotlib
+pip install -r requirements.txt
+export GROUNDDERM_DATA=/path/to/images   # holds PH2/ and derm7pt/; default: data/images
 ```
 
-## Dataset
+The folder layout that each dataset loader expects is described at the top of `datasets/ph2.py` and `datasets/derm7pt.py`. The language models need `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp). Set the paths of the GGUF files in `MODELS` in `r3/llm.py`, and the path of the DermLIP weights in `r3/encoders.py`. We ran everything on Apple silicon. On other hardware, pass `--device cuda` or `--device cpu` to `r3.vision`.
 
-PH2: 200 dermoscopic images with binary diagnostic labels (80 melanomas, 120 nevi), ground-truth segmentation masks, and expert annotations for 8 dermoscopic concepts.
-
-| Dataset | Total | Train (per fold) | Test (per fold) | Folds |
-|---------|-------|-----------------|-----------------|-------|
-| PH2 | 200 | 160 | 40 | 5 (stratified) |
-
-Ground-truth masks are used in ablation experiments to isolate mask quality; predicted DeepLabV3+ masks are used in fully automated inference. Sensitivity to mask quality is analysed in the paper.
-
-## Inference
+## Run
 
 ```bash
-python run_pipeline.py \
-  --image path/to/dermoscopic_image.jpg \
-  --threshold 0.35 \
-  --k_shot 1
+python -m r3.vision   --dataset ph2 --encoder biomedclip   # scores and heatmaps, saved in cache_r3/
+python -m r3.diagnose --llm mmed_q3 --set main              # answers, saved in results_r3/
+python -m r3.audit    --llm mmed_q3
+python -m r3.analyze_diagnosis                              # summaries, saved in analysis_r3/
 ```
 
-## Citation
+Repeat the first line with `--dataset derm7pt`, and with `--encoder monet` or `dermlip`, for the other settings. Names with R1 or R2 in the code refer to earlier versions of the method, which are kept only as comparison settings.
 
-If you use this code in your research, please cite:
+## Acknowledgement
 
-```bibtex
-@misc{alharith2025groundderm,
-  title   = {{GroundDerm}: Training-Free Spatially-Verified Concept-Based Explanations
-             from Vision--Language Models for Dermoscopic Skin Lesion Diagnosis},
-  author  = {Alharith, Razan and Qasim, Kaleem Ullah and Zhang, Jiashu and Al-Huda, Zaid},
-  year    = {2025},
-  url     = {https://github.com/razanharith/GroundDerm}
-}
-```
-
-## Contact
-
-For questions about this research, contact Razan Alharith at razanalharith@my.swjtu.edu.cn.
+The five folds follow the splits of the Two-Step baseline by Patrício et al.
