@@ -1,6 +1,4 @@
-"""GroundDerm models package."""
+"""GroundDerm mask and tier helpers."""
 
-from .vlm_wrapper import VLMConceptPredictor
-from .grounding import ConceptGroundingModule
 from .segmentation import LesionSegmenter
 from .reliability import ConceptReliabilityEstimator

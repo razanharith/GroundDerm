@@ -1,4 +1,4 @@
-"""Deviation D5 (exploratory): what verification does to the concepts that a reader sees.
+"""Exploratory analysis: what verification does to the concepts that a reader sees.
 Precision of the present calls before and after the withdrawal of unverified ones (r_k < 0.25),
 and after withdrawing the same number of calls by lowest lesion area or lowest confidence.
 Intervals resample images. No language model is used. Writes analysis_r3/explanation.json."""
@@ -6,7 +6,7 @@ import json
 
 import numpy as np
 
-from r3.analyze_concepts import OUT, RSTR
+from analysis.concepts import OUT, RSTR
 from r3.stats import B, ci
 from r3.verify import load, verification
 

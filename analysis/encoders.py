@@ -1,10 +1,10 @@
-"""Side-by-side comparison of the encoders (E6 and deviation D1): one job per dataset and encoder.
+"""Side-by-side comparison of the encoders (concepts, reliability, causal test): one job per dataset and encoder.
 
-    python -m r3.analyze_encoders DATASET ENCODER   -> analysis_r3/enc_<dataset>_<encoder>.json
+    python -m analysis.encoders DATASET ENCODER   -> analysis_r3/enc_<dataset>_<encoder>.json
 """
 import json, sys
 import numpy as np
-from r3.analyze_concepts import OUT, dependence, detector, paired, validity
+from analysis.concepts import OUT, dependence, detector, paired, validity
 from r3.stats import ci
 from r3.verify import load, verification
 

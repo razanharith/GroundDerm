@@ -58,7 +58,7 @@ r_k = \frac{\sum_{i,j} H_k(i,j)\,M(i,j)}{\sum_{i,j} H_k(i,j)} \times \max(s_k,\,
 **Stages 4 and 5: Graduated Prompt and Diagnosis** (`r3/diagnose.py`, `r3/llm.py`)
 MMed-Llama-3-8B reads the tagged concepts. Decoding is deterministic and restricted to A (nevus) or B (melanoma). The primary setting is zero-shot and uses 3-bit weights (Q3_K_M).
 
-**Causal Test of Lesion Dependence** (`r3/vision.py`, `r3/analyze_concepts.py`)
+**Causal Test of Lesion Dependence** (`r3/vision.py`, `analysis/concepts.py`)
 The lesion is filled with the colour of the surrounding skin, and the concept is scored again. If the call does not reverse, it did not depend on the lesion.
 
 **Exhaustive Audit of the Language Model** (`r3/audit.py`)
@@ -175,23 +175,22 @@ Each row changes one choice; the mismatched configuration also uses ρ=0.35 and 
 
 ```
 GroundDerm/
-├── protocol_freeze.md     dated protocol and log of changes (D1 to D7)
-├── r3/                    method, experiments and analyses of the paper
-│   ├── vision.py, scoring.py, encoders.py     Stages 1 and 2, lesion removal
+├── r3/                    the method and its experiments
+│   ├── scoring.py, encoders.py, vision.py     Stages 1 and 2, lesion removal
 │   ├── verify.py                              Stage 3: coverage, reliability, tiers
 │   ├── diagnose.py, llm.py                    Stages 4 and 5
-│   ├── audit.py                               256-state audit
-│   ├── define_tag.py, present_only.py         added tests D2 and D6
-│   ├── make_gguf.py                           conversion of the full language model weights
-│   └── analyze_*.py, make_*_table*.py         analyses and result tables
+│   ├── audit.py                               256-state audit of the language model
+│   ├── define_tag.py, present_only.py         two alternatives to the plain tag
+│   └── stats.py                               bootstrap intervals and tests
+├── analysis/              main analyses of the paper
 ├── datasets/              loaders for PH² and Derm7pt, concept templates
-├── llm/, models/          prompt builder, tiers, Otsu segmentation, and parts of earlier versions
+├── llm/, models/          prompt builder, tiers, Otsu segmentation
 ├── data/splits/           five folds, used only for retrieval and calibration
-├── run_r3_queue.sh        all language model runs, in order
-└── run_r3_d6.sh           verification of present calls only
+├── framework.png
+└── requirements.txt
 ```
 
-Names with R1 or R2 in the code refer to earlier versions of the method, which are kept as comparison settings. The reliability reported in the paper is computed in `r3/verify.py`.
+Names with R2 in the code refer to the earlier version of the method, which is kept as a comparison setting.
 
 ## Requirements
 
@@ -245,10 +244,10 @@ python -m r3.diagnose --llm mmed_q3 --set main
 python -m r3.audit --llm mmed_q3
 
 # Summaries with intervals and tests, saved in analysis_r3/
-python -m r3.analyze_diagnosis
+python -m analysis.diagnosis
 ```
 
-Use `--encoder monet` or `--encoder dermlip` for the other encoders. `run_r3_queue.sh` lists every language model run.
+Use `--encoder monet` or `--encoder dermlip` for the other encoders. `--set` in `r3.diagnose` selects the experiment: `main`, `core`, `encoder`, `attribution`, `retrieval` or `cot`.
 
 ## Citation
 

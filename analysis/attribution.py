@@ -1,7 +1,7 @@
-"""Attribution methods compared on the same calls (E7): python -m r3.analyze_attribution DATASET -> analysis_r3/attr_<dataset>.json"""
+"""Attribution methods compared on the same calls (E7): python -m analysis.attribution DATASET -> analysis_r3/attr_<dataset>.json"""
 import json, sys
 import numpy as np
-from r3.analyze_concepts import OUT, dependence, paired, validity
+from analysis.concepts import OUT, dependence, paired, validity
 from r3.verify import load, verification
 
 

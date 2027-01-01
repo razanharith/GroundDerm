@@ -1,8 +1,8 @@
-"""D3: a withdrawn finding is averaged over present and absent, using the saved answers
+"""Secondary analysis, added after the main results: a withdrawn finding is averaged over present and absent, using the saved answers
 of the 256-state audit. No language model is called. Writes average.json."""
 import itertools, json
 import numpy as np
-from r3.analyze_diagnosis import OUT, compare, runs, summary
+from analysis.diagnosis import OUT, compare, runs, summary
 from r3.stats import strat_weights
 from r3.verify import ROOT
 

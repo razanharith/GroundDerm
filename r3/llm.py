@@ -10,8 +10,6 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from llm.llm_wrapper import LLMDiagnosisGenerator
-
 ROOT = Path(__file__).resolve().parents[1]
 LMS = Path.home() / ".lmstudio/models"
 MODELS = {
@@ -21,7 +19,11 @@ MODELS = {
     "mmed_q8": ROOT / "models-R3/mmed-Q8_0.gguf",
     "mistral_q4": LMS / "lmstudio-community/Mistral-7B-Instruct-v0.3-GGUF/Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
 }
-SCHEMA = LLMDiagnosisGenerator._CONSTRAINED_SCHEMA
+SCHEMA = {                                      # the answer is restricted to A or B
+    "type": "json_schema",
+    "json_schema": {"name": "diagnosis", "strict": True, "schema": {
+        "type": "object", "properties": {"answer": {"type": "string", "enum": ["A", "B"]}},
+        "required": ["answer"], "additionalProperties": False}}}
 FINAL = "Based on this reasoning, give the final answer as A or B."
 
 

@@ -1,10 +1,10 @@
-"""Deviation D4: direct zero-shot diagnosis with each encoder against GroundDerm
+"""Secondary analysis, added after the main results: direct zero-shot diagnosis with each encoder against GroundDerm
 with the same encoder. No model is called. Writes direct.json."""
 import json
 
 import numpy as np
 
-from r3.analyze_diagnosis import OUT, compare, runs, summary
+from analysis.diagnosis import OUT, compare, runs, summary
 from r3.stats import strat_weights
 from r3.verify import load
 

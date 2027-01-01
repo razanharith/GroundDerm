@@ -1,7 +1,7 @@
 """E10 analysis: agreement, clinical monotonicity and the effect of a withdrawal.
 
-    python -m r3.analyze_audit            -> analysis_r3/audit.json
-Rules follow protocol_freeze.md (E10). States are weighted by how often the aligned
+    python -m analysis.audit            -> analysis_r3/audit.json
+States are weighted by how often the aligned
 Stage 1 produces them on each dataset.
 """
 import itertools, json

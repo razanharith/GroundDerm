@@ -1,4 +1,4 @@
-"""Deviation D2: does defining the tag "INCONCLUSIVE" change what the reasoner does?
+"""Secondary experiment, added after the first results: does defining the tag "INCONCLUSIVE" change what the reasoner does?
 
     python -m r3.define_tag [--dry]
 

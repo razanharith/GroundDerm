@@ -1,10 +1,10 @@
-"""Deviation D2 analysis -> analysis_r3/define.json. Comparisons as fixed in protocol_freeze.md."""
+"""Analysis of r3/define_tag.py -> analysis_r3/define.json."""
 import json
 
 import numpy as np
 
-from r3.analyze_audit import OUT, POW, RES
-from r3.analyze_diagnosis import compare, point, runs
+from analysis.audit import OUT, POW, RES
+from analysis.diagnosis import compare, point, runs
 from r3.stats import strat_weights
 
 

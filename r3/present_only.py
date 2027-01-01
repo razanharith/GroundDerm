@@ -1,4 +1,4 @@
-"""Deviation D6: verification of present calls only. Absent calls keep the tag of the no-verification
+"""Secondary experiment, added after the main results: verification of present calls only. Absent calls keep the tag of the no-verification
 prompt, because r_k carries no information about them; present calls are tagged as in GroundDerm.
 
     python -m r3.present_only --llm mmed_q3 [--dry]        runs (needs llama-server, as r3.diagnose)
@@ -46,7 +46,7 @@ def run(llm, dry):
 
 
 def analyse():
-    from r3.analyze_diagnosis import compare, runs, summary
+    from analysis.diagnosis import compare, runs, summary
     from r3.stats import strat_weights
     R, D = runs(), {}
     s = lambda c, k: f"{c['diff']:+.{k}f} [{c['ci'][0]:+.{k}f}, {c['ci'][1]:+.{k}f}]"

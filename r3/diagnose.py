@@ -1,4 +1,4 @@
-"""Stages 4 to 6 for every condition in the protocol.
+"""Stages 4 to 6 for every condition in the paper.
 
     python -m r3.diagnose --llm mmed_q3 --set main [--dry]
 
